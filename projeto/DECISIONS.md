@@ -168,3 +168,15 @@
 - **Estado:** decisão editorial permanente
 - **Decisão:** José Augusto M de Andrade Jr. é o único autor das duas edições autoritativas do artigo RADOME. A seleção e formulação das ideias, a estrutura, a redação aprovada e as determinações de compilação pertencem exclusivamente ao autor. Referências bibliográficas, software e ferramentas de assistência à pesquisa, redação, tradução, ilustração ou compilação são meios de apoio, não coautores, e seu conteúdo somente integra o artigo mediante determinação e aprovação final do autor.
 - **Consequência:** as capas devem identificar nominalmente apenas José Augusto M de Andrade Jr. como autor. Metadados, novas edições, traduções e materiais derivados não podem atribuir coautoria a projetos, organizações, ferramentas ou assistentes sem decisão expressa posterior do autor.
+
+## ADR-020 — Célula receptora de bancada: PLUTO+ e Orange Pi (Spectrum3D)
+
+- **Data:** 25 de dezembro de 2026
+- **Estado:** proposta de implementação do demonstrador; nada montado nem medido
+- **Decisão:** cada célula receptora do radome é implementada, na bancada e no demonstrador, pelo conjunto do projeto Spectrum3D (repositório `jamaj69/Spectrum3D`): uma SDR **PLUTO+** (AD9363 com dois canais de recepção coerentes, Zynq 7010, Ethernet gigabit, 70 MHz–6 GHz) com antenas de banda larga nos **dois** canais, que dividem a recepção, e uma **Orange Pi dedicada à célula**, que consolida e refina a detecção.
+- **Hierarquia:** célula (PLUTO+ e Orange Pi) → **computador central do radome**, que consolida as detecções já pré-processadas de todas as células → fusão multiestática entre os radomes (dois ou três em pontos elevados, com enlaces de alta velocidade), usando as emissoras existentes como iluminação.
+- **Tempo:** todas as células de um radome compartilham a base temporal central da ADR-015, de modo que suas detecções fiquem altamente correlacionadas no tempo. A distribuição da referência de frequência e do PPS até cada PLUTO+, e a entrada de relógio externo da placa, ficam a confirmar.
+- **Fluxo de dados:** o pré-processamento na Orange Pi da célula minimiza o fluxo até o computador central; a captura bruta fica restrita a janelas de evento. Derivado: a baseline RF-014 (25 MS/s, I/Q 16+16 bit, 2 canais) gera 1,6 Gbit/s, acima do enlace gigabit da PLUTO+, o que exige redução na própria célula.
+- **Relação com a geometria:** a célula do Spectrum3D é a candidata de prateleira para cumprir, no demonstrador, a função dos invólucros ADC/ASIC por face da ADR-012 (MEC-004); a correspondência entre células receptoras e faces tetraédricas ainda não está definida.
+- **Limites:** ADC de 12 bits; a faixa oficial do AD9363 é 325–3800 MHz e a de 70 MHz–6 GHz depende de configuração fora da especificação; não cobre HF nem VHF abaixo de 70 MHz. A coerência entre células distintas depende do relógio comum. Nenhum desempenho foi medido.
+- **Evidência:** `Spectrum3D/docs/plano.md` (etapa E6) e `Spectrum3D/docs/anuncios/sdr/README.md` (PLUTO+, decisão de compra de 25 de dezembro de 2026).
