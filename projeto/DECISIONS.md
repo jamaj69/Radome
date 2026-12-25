@@ -192,3 +192,26 @@
 - **Direcionamento:** uma detecção numa célula leva o central a mandar células e radomes vizinhos observarem o mesmo ponto, com janela estreita e integração mais longa. Comandos e detecções são de baixa vazão; captura bruta só em janelas de evento pedidas pelo central.
 - **Limites:** o custo de processamento da correlação em tempo real na célula, as taxas de detecção e de falso alarme e o ganho do direcionamento não estão estimados; o simulador da célula (etapa E8 do Spectrum3D) é o primeiro passo. Nenhuma alegação de desempenho.
 - **Evidência:** `Spectrum3D/docs/plano.md`, seção "Célula do Radome" (pipeline, controle pelo central, interface preliminar de comando e detecção, etapa E8).
+
+## ADR-022 — Primeiro ensaio de campo em rede: duas células a ~50 km, com GPS e PPS
+
+- **Data:** 25 de dezembro de 2026
+- **Estado:** plano de ensaio; nada comprado, montado nem medido
+- **Decisão:** o primeiro ensaio de campo do radome em rede usa **duas células receptoras (ADR-020) em dois pontos a ~50 km um do outro**, uma célula por ponto, antes do demonstrador de três nós. A linha de base de 50 km é a metade do cenário nominal de 100 km da cena de dois nós.
+- **Ordem:** o simulador da célula (etapa E8 do Spectrum3D) vem primeiro. Depois, uma célula num ponto só, detectando aeronaves com uma emissora de TV digital e conferindo com o ADS-B. Em seguida, as duas células a ~50 km, cada uma gravando as detecções com carimbo de tempo, com a fusão feita depois, fora de linha. Por último, o enlace entre os pontos e o computador central em tempo real (ADR-021).
+- **Pontos:** os dois veem a **mesma emissora forte** (TV digital de preferência) e um **espaço aéreo comum** com tráfego, a partir de pontos elevados com visada livre. A escolha usa o inventário do `geoespacial/`: radiodifusores da Anatel, aeroportos e relevo TOPODATA. A verdade de referência é o ADS-B, por receptor local (RTL-SDR em 1090 MHz) ou pelos dados públicos do OpenSky Network, dentro do protocolo `EXP-008` (reflexão biestática) e separada do `EXP-006` (emissor direto).
+- **Referência de tempo:** **um módulo de GPS de temporização com PPS por célula** (u-blox NEO-M8T), em vez de GPSDO. Justificativa:
+  - **dentro da célula,** o canal de referência e o de vigilância passam pelo mesmo oscilador local e pelo mesmo relógio de amostragem da PLUTO+, de modo que o erro de frequência do cristal se cancela na correlação; o atraso e o Doppler biestáticos não dependem de relógio externo;
+  - **entre as células,** a fusão de detecções exige só a hora (microssegundos sobram: uma aeronave anda ~0,25 m por milissegundo) e a posição de cada célula, que o GPS dá.
+- **Quando o GPSDO volta a ser exigido:** com processamento coerente entre células, isto é, correlação das amostras brutas de pontos diferentes (TDOA do próprio sinal) ou combinação em fase de células de um mesmo radome. Esse caso permanece sob a base temporal da ADR-015.
+- **Interface de relógio da PLUTO+** (documentação dos projetos abertos, a conferir na placa recebida):
+  - **oscilador interno:** VCTCXO de 40 MHz e 0,5 ppm;
+  - **entrada externa:** conector IPEX, nível máximo de 3,3 V, jumper EXCLK ao GND e `fw_setenv refclk_source external`. Nas Pluto, 10 MHz não trava de forma estável (estável de 20 a 80 MHz), e um GPSDO de 10 MHz exige um multiplicador para 40 MHz;
+  - **PPS:** sem entrada dedicada. O firmware aberto `plutoplus-gps-timing` usa o MIO9 (PPS) e a UART1 no MIO12/MIO13 (NMEA), e opcionalmente o pino F20 da lógica (banco de 1,8 V) para marcar a primeira amostra de cada captura;
+  - **nível das E/S da barra:** 1,8 V ou 3,3 V, a confirmar no esquema antes de qualquer ligação. Isso completa a pendência de relógio externo da ADR-020.
+- **Custo:**
+  - **por célula:** R$ 4.333,30 no checkout de 25 de dezembro de 2026 (PLUTO+ Pacote 6 e Orange Pi 5 Max 8 GB, com frete, imposto de importação e ICMS);
+  - **módulo NEO-M8T:** R$ 144–224 na busca, antes dos impostos;
+  - **GPSDO com OCXO, se vier a ser exigido:** R$ 467–1.145 na busca.
+- **Limites:** sem desempenho medido; detecção, falso alarme, resolução e o erro do carimbo de tempo na PLUTO+ ficam para o ensaio. O módulo de GPS não oferece *holdover*: sem GPS, o carimbo e a correção do cristal se perdem em segundos.
+- **Evidência:** `Spectrum3D/docs/plano.md`, seção "Teste de campo: duas células a ~50 km (E9)"; `Spectrum3D/docs/anuncios/gpsdo/README.md` (relógio da PLUTO+, opções e preços, fontes).
